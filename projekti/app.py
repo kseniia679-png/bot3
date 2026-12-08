@@ -1,7 +1,4 @@
 
-Kseniia <kseniia679@gmail.com>
-1:40 PM (0 minutes ago)
-to me
 
 import asyncio
 import html
@@ -11,7 +8,7 @@ from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
 # Вставь сюда свежий токен бота из @BotFather в кавычки
-TOKEN = "ВСТАВЬ_СЮДА_ТОКЕН"
+TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
