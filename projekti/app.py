@@ -1,5 +1,7 @@
 
-
+Kseniia <kseniia679@gmail.com>
+1:40 PM (0 minutes ago)
+to me
 
 import asyncio
 import html
@@ -9,20 +11,12 @@ from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
 # Вставь сюда свежий токен бота из @BotFather в кавычки
-TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
-
-# Твой chat_id из Telegram
-CHAT_ID = 5073121501
-
-# Через сколько секунд тишины она может написать сама (например, 3600 = 1 час, 7200 = 2 часа)
-IDLE_SECONDS = 3600
-CHECK_EVERY = 30
+TOKEN = "ВСТАВЬ_СЮДА_ТОКЕН"
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
 chat_modes: dict[int, str] = {}
-last_activity: dict[int, float] = {}
 used_replies: dict[int, set[str]] = {}
 tasks_by_chat: dict[int, list[str]] = {}
 focus_tasks: dict[int, asyncio.Task] = {}
@@ -70,7 +64,7 @@ FOOD_REPLIES = [
 SHORT_ACK_REPLIES = [
     "Принято! Если что — я рядом.",
     "Договорились. Буду на связи.",
-    "Хорошо, не отвлекаю лишний раз — пиши, как будет удобно."
+    "Хорошо, пиши, как будет удобно."
 ]
 
 QUESTIONS = [
@@ -94,18 +88,6 @@ LIVELY_REPLIES = [
     "Классная тема! Хочешь, накидаю план действий или просто пообсуждаем?",
     "А если взглянуть под другим углом — что скажешь?"
 ]
-
-PROACTIVE_MESSAGES = [
-    "Эй, я тут! Как идут дела — продвинулась с задачей или решила сделать паузу?",
-    "Давно не виделись — ушла в дела или просто отдыхаешь?",
-    "Подкину тему: о чём сейчас думаешь или что следующим стоит сделать?",
-    "Просто заглянула проверить, не пора ли переключиться или записать задачу через /task.",
-    "Я на связи, если захочется поболтать или быстро прикинуть план по делу."
-]
-
-
-def mark_activity(chat_id: int) -> None:
-    last_activity[chat_id] = asyncio.get_running_loop().time()
 
 
 def pick_unique(chat_id: int, candidates: list[str]) -> str:
@@ -133,7 +115,6 @@ async def human_reply(message: types.Message, text: str) -> None:
 @dp.message(CommandStart())
 async def start(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     chat_modes.setdefault(chat_id, "lively")
     await human_reply(
         message,
@@ -152,7 +133,6 @@ async def start(message: types.Message):
 @dp.message(Command("mode"))
 async def switch_mode(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     current = chat_modes.get(chat_id, "lively")
     new_mode = "calm" if current == "lively" else "lively"
     chat_modes[chat_id] = new_mode
@@ -166,14 +146,12 @@ async def switch_mode(message: types.Message):
 
 @dp.message(Command("ping"))
 async def ping(message: types.Message):
-    mark_activity(message.chat.id)
     await human_reply(message, "На месте, не сплю! Связь живая, я готова.")
 
 
 @dp.message(Command("task"))
 async def add_task(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].strip():
         await human_reply(message, "Напиши так: /task доделать практику")
@@ -188,7 +166,6 @@ async def add_task(message: types.Message):
 @dp.message(Command("list"))
 async def show_tasks(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     tasks = tasks_by_chat.get(chat_id, [])
     if not tasks:
         await human_reply(message, "Список задач пока пуст. Добавь что-нибудь через /task.")
@@ -201,7 +178,6 @@ async def show_tasks(message: types.Message):
 @dp.message(Command("done"))
 async def complete_task(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     parts = (message.text or "").split(maxsplit=1)
     tasks = tasks_by_chat.get(chat_id, [])
     if not tasks:
@@ -224,7 +200,6 @@ async def complete_task(message: types.Message):
 @dp.message(Command("plan"))
 async def make_plan(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].strip():
         await human_reply(message, "Напиши тему, например: /plan сделать бота")
@@ -244,7 +219,6 @@ async def make_plan(message: types.Message):
 async def _focus_timer(chat_id: int, minutes: int) -> None:
     try:
         await asyncio.sleep(minutes * 60)
-        mark_activity(chat_id)
         await bot.send_chat_action(chat_id=chat_id, action=ChatAction.TYPING)
         await asyncio.sleep(0.7)
         await bot.send_message(
@@ -258,7 +232,6 @@ async def _focus_timer(chat_id: int, minutes: int) -> None:
 @dp.message(Command("focus"))
 async def start_focus(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
     parts = (message.text or "").split(maxsplit=1)
     minutes = 25
     if len(parts) > 1 and parts[1].strip().isdigit():
@@ -275,7 +248,6 @@ async def start_focus(message: types.Message):
 @dp.message()
 async def chat(message: types.Message):
     chat_id = message.chat.id
-    mark_activity(chat_id)
 
     if not message.text:
         await human_reply(message, "Напиши словами, что имеешь в виду — так проще поболтать и помочь.")
@@ -309,43 +281,16 @@ async def chat(message: types.Message):
     await human_reply(message, reply)
 
 
-async def proactive_loop() -> None:
-    loop = asyncio.get_running_loop()
-    last_activity.setdefault(CHAT_ID, loop.time())
-    unanswered_pings = 0
-
-    while True:
-        await asyncio.sleep(CHECK_EVERY)
-        now = loop.time()
-        prev = last_activity.get(CHAT_ID, now)
-
-        # Если недавно была активность — сбрасываем счётчик безответных пингов
-        if now - prev < CHECK_EVERY + 1:
-            unanswered_pings = 0
-
-        # Если она уже писала сама и ответа не было — увеличиваем интервал
-        wait_time = IDLE_SECONDS * (2 ** unanswered_pings)
-
-        if now - prev >= wait_time:
-            last_activity[CHAT_ID] = now
-            unanswered_pings += 1
-            text = pick_unique(CHAT_ID, PROACTIVE_MESSAGES)
-            try:
-                await bot.send_chat_action(chat_id=CHAT_ID, action=ChatAction.TYPING)
-                await asyncio.sleep(random.uniform(0.6, 1.2))
-                await bot.send_message(chat_id=CHAT_ID, text=text)
-            except Exception as e:
-                print("Ошибка автоотправки:", e)
-
-
 async def main():
     await bot.delete_webhook(drop_pending_updates=True)
-    asyncio.create_task(proactive_loop())
     await dp.start_polling(bot)
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+
 
 
 
