@@ -1,7 +1,6 @@
 
 
 
-
 import asyncio
 import html
 import random
@@ -15,9 +14,9 @@ TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
 # Твой chat_id из Telegram
 CHAT_ID = 5073121501
 
-# Через сколько секунд тишины она напишет сама (для теста 25 сек; потом можно 1800 или 3600)
-IDLE_SECONDS = 25
-CHECK_EVERY = 5
+# Через сколько секунд тишины она может написать сама (например, 3600 = 1 час, 7200 = 2 часа)
+IDLE_SECONDS = 3600
+CHECK_EVERY = 30
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -68,6 +67,12 @@ FOOD_REPLIES = [
     "Хорошая идея не забывать про еду. Что-то вкусное на примете или просто перекус?"
 ]
 
+SHORT_ACK_REPLIES = [
+    "Принято! Если что — я рядом.",
+    "Договорились. Буду на связи.",
+    "Хорошо, не отвлекаю лишний раз — пиши, как будет удобно."
+]
+
 QUESTIONS = [
     "Хороший вопрос — смотря с какой стороны посмотреть. А ты сама к чему склоняешься?",
     "Хм, звучит интересно. Расскажешь поподробнее, что именно зацепило?",
@@ -92,7 +97,7 @@ LIVELY_REPLIES = [
 
 PROACTIVE_MESSAGES = [
     "Эй, я тут! Как идут дела — продвинулась с задачей или решила сделать паузу?",
-    "Давно молчишь — ушла в дела или просто залипла?",
+    "Давно не виделись — ушла в дела или просто отдыхаешь?",
     "Подкину тему: о чём сейчас думаешь или что следующим стоит сделать?",
     "Просто заглянула проверить, не пора ли переключиться или записать задачу через /task.",
     "Я на связи, если захочется поболтать или быстро прикинуть план по делу."
@@ -292,6 +297,8 @@ async def chat(message: types.Message):
         reply = pick_unique(chat_id, CODE_STUDY_REPLIES)
     elif any(word in lower for word in ("ед", "есть", "поесть", "обед", "ужин", "завтрак", "рамен", "кофе", "чай")):
         reply = pick_unique(chat_id, FOOD_REPLIES)
+    elif lower in ("хорошо", "ок", "окей", "ладно", "угу", "ага", "понятно", "ясно", "норм"):
+        reply = pick_unique(chat_id, SHORT_ACK_REPLIES)
     elif "?" in raw_text:
         reply = pick_unique(chat_id, QUESTIONS)
     elif mode == "calm":
@@ -304,14 +311,24 @@ async def chat(message: types.Message):
 
 async def proactive_loop() -> None:
     loop = asyncio.get_running_loop()
-    last_activity.setdefault(CHAT_ID, loop.time() - IDLE_SECONDS)
+    last_activity.setdefault(CHAT_ID, loop.time())
+    unanswered_pings = 0
 
     while True:
         await asyncio.sleep(CHECK_EVERY)
         now = loop.time()
         prev = last_activity.get(CHAT_ID, now)
-        if now - prev >= IDLE_SECONDS:
+
+        # Если недавно была активность — сбрасываем счётчик безответных пингов
+        if now - prev < CHECK_EVERY + 1:
+            unanswered_pings = 0
+
+        # Если она уже писала сама и ответа не было — увеличиваем интервал
+        wait_time = IDLE_SECONDS * (2 ** unanswered_pings)
+
+        if now - prev >= wait_time:
             last_activity[CHAT_ID] = now
+            unanswered_pings += 1
             text = pick_unique(CHAT_ID, PROACTIVE_MESSAGES)
             try:
                 await bot.send_chat_action(chat_id=CHAT_ID, action=ChatAction.TYPING)
@@ -329,4 +346,7 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+
 
