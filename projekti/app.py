@@ -1,6 +1,5 @@
 
 
-
 import asyncio
 import html
 import random
@@ -8,51 +7,80 @@ from aiogram import Bot, Dispatcher, types
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
-# Вставь сюда токен из @BotFather в кавычки
+# Вставь сюда свежий токен первого бота из @BotFather
 TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
 
 # Твой chat_id из Telegram
 CHAT_ID = 5073121501
 
-# Через сколько секунд бот напишет сам (для теста стоит 20 сек; потом можно поставить 1800 или 3600)
-IDLE_SECONDS = 20
+# Через сколько секунд тишины бот напишет сам (для теста 25 сек; потом можно поставить 1800 или 3600)
+IDLE_SECONDS = 25
 CHECK_EVERY = 5
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-# Простое состояние стиля общения для чата
 chat_modes: dict[int, str] = {}
 last_activity: dict[int, float] = {}
 used_replies: dict[int, set[str]] = {}
+tasks_by_chat: dict[int, list[str]] = {}
+focus_tasks: dict[int, asyncio.Task] = {}
 
 GREETINGS = [
-    "Привет! Я на связи, о чём поболтаем?",
-    "Хей, радa видеть! Как проходит день?",
-    "Привет-привет! Что нового?"
+    "Привет! Я на связи — какие планы или просто поболтаем?",
+    "Хей, рад видеть! Как проходит день, что сейчас в фокусе?",
+    "Привет-привет! Я тут, не скучаю. С чего начнём?",
+    "Здорово, что заглянула! Как настроение и дела?",
+    "На месте! Рассказывай, как дела — разберём задачи или покрутим идеи?"
+]
+
+TIRED_REPLIES = [
+    "Звучит так, будто пора выдохнуть. Сильно устала или просто накопилось за день?",
+    "Когда голова уже кипит, иногда лучший шаг — отложить дела на 10 минут и попить воды.",
+    "Если сил почти ноль — давай без напряга. Могу помочь разбить дело на мелкие шаги или просто отвлечь.",
+    "Понимаю... Не обязательно тащить всё за один присест. Что сейчас можно отложить?"
+]
+
+CODE_STUDY_REPLIES = [
+    "Учёба и код — отличная тема. На каком этапе сейчас застряла или что собираешь?",
+    "Звучит знакомо! Можем накидать план по задаче через /plan или записать пункт в /add.",
+    "Люблю, когда дело движется. Это рутина или какая-то интересная задачка?",
+    "Если задача кажется большой — кидай сюда, разобьём на пару простых шагов."
+]
+
+FOOD_REPLIES = [
+    "Про еду я всегда за! Ты уже поела или только прикидываешь, что перекусить?",
+    "Звучит аппетитно. На голодный желудок думать сложнее — может, сначала пауза на еду?",
+    "Хорошая идея не забывать про еду. Что-то вкусное на примете или просто перекус?"
 ]
 
 QUESTIONS = [
-    "Хороший вопрос — смотря с какой стороны посмотреть. А ты как думаешь?",
-    "Хм, звучит интересно. Расскажешь поподробнее?",
-    "Не всё так однозначно, но идея любопытная. Зачем спрашиваешь?"
+    "Хороший вопрос — смотря с какой стороны посмотреть. А ты сама к чему склоняешься?",
+    "Хм, звучит интересно. Расскажешь поподробнее, что именно зацепило?",
+    "Не всё так однозначно, но идея любопытная. Какой вариант тебе самой ближе?",
+    "Интересный поворот. А как ты бы решила это прямо сейчас, без лишних усложнений?"
 ]
 
 CALM_REPLIES = [
-    "Понялa тебя. Звучит спокойно и по делу: «{text}».",
-    "Принято. Если нужно что-то обсудить или разложить по полочкам — я рядом."
+    "Понял тебя. Звучит спокойно и по делу: «{text}». Хочешь разобрать это по шагам?",
+    "Принято. Если нужно разложить мысли по полочкам или записать в дела — я рядом.",
+    "Спокойно и ясно. Что дальше по плану с «{text}»?"
 ]
 
 LIVELY_REPLIES = [
     "О, «{text}» — звучит бодро! Давай раскрутим эту тему.",
     "Люблю такие повороты! И что дальше по плану?",
-    "Записалa в голову: «{text}». Выглядит интересно!"
+    "Записал в голову: «{text}». Выглядит интересно — расскажешь детали?",
+    "А если взглянуть под другим углом — как тебе такой вариант?",
+    "Классная тема! Хочешь, накидаю план действий или просто пообсуждаем?"
 ]
 
 PROACTIVE_MESSAGES = [
-    "Эй, я тут! Как проходят дела?",
-    "Давно молчишь — решила сделать паузу или ушла в задачи?",
-    "Подкину тему: о чём сейчас думаешь или чем занята?"
+    "Эй, я тут! Как идут дела — продвинулась с задачей или решила сделать паузу?",
+    "Давно молчишь — ушла в дела или просто залипла?",
+    "Подкину тему: о чём сейчас думаешь или что следующим стоит сделать?",
+    "Просто заглянул проверить, не пора ли переключиться или записать задачу через /add.",
+    "Я на связи, если захочется поболтать или быстро прикинуть план по делу."
 ]
 
 
@@ -61,113 +89,6 @@ def mark_activity(chat_id: int) -> None:
 
 
 def pick_unique(chat_id: int, candidates: list[str]) -> str:
-    seen = used_replies.setdefault(chat_id, set())
-    available = [item for item in candidates if item not in seen]
-    if not available:
-        for item in candidates:
-            seen.discard(item)
-        available = candidates
-    chosen = random.choice(available)
-    seen.add(chosen)
-    return chosen
+    seen = used_replies.setdefault(chat_
 
-
-async def human_reply(message: types.Message, text: str) -> None:
-    """Показывает статус 'печатает...' и делает короткую паузу перед ответом."""
-    try:
-        await bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
-        await asyncio.sleep(random.uniform(0.6, 1.4))
-    except Exception as e:
-        print("Ошибка typing:", e)
-    await message.answer(text)
-
-
-@dp.message(CommandStart())
-async def start(message: types.Message):
-    chat_id = message.chat.id
-    mark_activity(chat_id)
-    chat_modes.setdefault(chat_id, "lively")
-    await human_reply(
-        message,
-        f"Привет! Я запустился и готовa болтать. Твой chat_id: {message.chat.id}\n\n"
-        "Команды:\n"
-        "/mode — переключить стиль (поживее / поспокойнее)\n"
-        "/ping — проверить, не уснул ли я"
-    )
-
-
-@dp.message(Command("mode"))
-async def switch_mode(message: types.Message):
-    chat_id = message.chat.id
-    mark_activity(chat_id)
-    current = chat_modes.get(chat_id, "lively")
-    new_mode = "calm" if current == "lively" else "lively"
-    chat_modes[chat_id] = new_mode
-    text = (
-        "Переключился на стиль поспокойнее."
-        if new_mode == "calm"
-        else "Переключился на стиль поживее!"
-    )
-    await human_reply(message, text)
-
-
-@dp.message(Command("ping"))
-async def ping(message: types.Message):
-    mark_activity(message.chat.id)
-    await human_reply(message, "На месте, не сплю! Всё работает.")
-
-
-@dp.message()
-async def chat(message: types.Message):
-    chat_id = message.chat.id
-    mark_activity(chat_id)
-
-    if not message.text:
-        await human_reply(message, "Напиши словами, что имеешь в виду — так проще поболтать.")
-        return
-
-    raw_text = message.text.strip()
-    safe_text = html.escape(raw_text)
-    lower = raw_text.lower()
-    mode = chat_modes.get(chat_id, "lively")
-
-    if any(word in lower for word in ("привет", "ку", "здарова", "хай", "доброе")):
-        reply = pick_unique(chat_id, GREETINGS)
-    elif "?" in raw_text:
-        reply = pick_unique(chat_id, QUESTIONS)
-    elif mode == "calm":
-        reply = pick_unique(chat_id, CALM_REPLIES).format(text=safe_text)
-    else:
-        reply = pick_unique(chat_id, LIVELY_REPLIES).format(text=safe_text)
-
-    await human_reply(message, reply)
-
-
-async def proactive_loop() -> None:
-    loop = asyncio.get_running_loop()
-    last_activity.setdefault(CHAT_ID, loop.time() - IDLE_SECONDS)
-
-    while True:
-        await asyncio.sleep(CHECK_EVERY)
-        now = loop.time()
-        prev = last_activity.get(CHAT_ID, now)
-        if now - prev >= IDLE_SECONDS:
-            last_activity[CHAT_ID] = now
-            text = pick_unique(CHAT_ID, PROACTIVE_MESSAGES)
-            try:
-                await bot.send_chat_action(chat_id=CHAT_ID, action=ChatAction.TYPING)
-                await asyncio.sleep(random.uniform(0.6, 1.2))
-                await bot.send_message(chat_id=CHAT_ID, text=text)
-            except Exception as e:
-                print("Ошибка автоотправки:", e)
-
-
-async def main():
-    await bot.delete_webhook(drop_pending_updates=True)
-    asyncio.create_task(proactive_loop())
-    await dp.start_polling(bot)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
 
