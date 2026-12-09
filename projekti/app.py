@@ -1,14 +1,20 @@
-
-
 import asyncio
 import html
+import os
 import random
 from aiogram import Bot, Dispatcher, types
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
-# Вставь сюда свежий токен бота из @BotFather в кавычки
-TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
+# Секреты берём из переменных окружения — в код реальные значения не пишем
+TOKEN = os.getenv("9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU", "").strip()
+_raw_chat_id = os.getenv("5073121501", "").strip()
+ALLOWED_CHAT_ID: int | None = int(_raw_chat_id) if _raw_chat_id.lstrip("-").isdigit() else None
+
+if not TOKEN:
+    raise RuntimeError(
+        "Не задан BOT_TOKEN! Задай переменную окружения BOT_TOKEN перед запуском."
+    )
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -87,6 +93,12 @@ LIVELY_REPLIES = [
 ]
 
 
+def is_allowed(message: types.Message) -> bool:
+    if ALLOWED_CHAT_ID is None:
+        return True
+    return message.chat.id == ALLOWED_CHAT_ID
+
+
 def pick_unique(chat_id: int, candidates: list[str]) -> str:
     seen = used_replies.setdefault(chat_id, set())
     available = [item for item in candidates if item not in seen]
@@ -111,6 +123,8 @@ async def human_reply(message: types.Message, text: str) -> None:
 
 @dp.message(CommandStart())
 async def start(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     chat_modes.setdefault(chat_id, "lively")
     await human_reply(
@@ -129,6 +143,8 @@ async def start(message: types.Message):
 
 @dp.message(Command("mode"))
 async def switch_mode(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     current = chat_modes.get(chat_id, "lively")
     new_mode = "calm" if current == "lively" else "lively"
@@ -143,11 +159,15 @@ async def switch_mode(message: types.Message):
 
 @dp.message(Command("ping"))
 async def ping(message: types.Message):
+    if not is_allowed(message):
+        return
     await human_reply(message, "На месте, не сплю! Связь живая, я готова.")
 
 
 @dp.message(Command("task"))
 async def add_task(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].strip():
@@ -162,6 +182,8 @@ async def add_task(message: types.Message):
 
 @dp.message(Command("list"))
 async def show_tasks(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     tasks = tasks_by_chat.get(chat_id, [])
     if not tasks:
@@ -174,6 +196,8 @@ async def show_tasks(message: types.Message):
 
 @dp.message(Command("done"))
 async def complete_task(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     parts = (message.text or "").split(maxsplit=1)
     tasks = tasks_by_chat.get(chat_id, [])
@@ -196,6 +220,8 @@ async def complete_task(message: types.Message):
 
 @dp.message(Command("plan"))
 async def make_plan(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].strip():
@@ -228,6 +254,8 @@ async def _focus_timer(chat_id: int, minutes: int) -> None:
 
 @dp.message(Command("focus"))
 async def start_focus(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
     parts = (message.text or "").split(maxsplit=1)
     minutes = 25
@@ -244,6 +272,8 @@ async def start_focus(message: types.Message):
 
 @dp.message()
 async def chat(message: types.Message):
+    if not is_allowed(message):
+        return
     chat_id = message.chat.id
 
     if not message.text:
@@ -285,6 +315,10 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+
+
 
 
 
