@@ -1,25 +1,17 @@
-
-
-
-
-
 import asyncio
 import html
-import os
 import random
 from aiogram import Bot, Dispatcher, types
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
-# Секреты берём из переменных окружения — в код реальные значения не пишем
-TOKEN = os.getenv("BOT_TOKEN", "").strip()
-_raw_chat_id = os.getenv("ALLOWED_CHAT_ID", "").strip()
-ALLOWED_CHAT_ID: int | None = int(_raw_chat_id) if _raw_chat_id.lstrip("-").isdigit() else None
+# Для удобного запуска впиши сюда токен и свой ID.
+# ВАЖНО: перед отправкой на публичный GitHub сотри значения и оставь "" и None!
+TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
+ALLOWED_CHAT_ID: int | None = "5073121501"
 
 if not TOKEN:
-    raise RuntimeError(
-        "Не задан BOT_TOKEN! Задай переменную окружения BOT_TOKEN перед запуском."
-    )
+    raise RuntimeError("Впиши токен бота в переменную TOKEN перед запуском.")
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -320,3 +312,9 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+
+
+
+
