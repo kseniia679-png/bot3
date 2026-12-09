@@ -1,3 +1,8 @@
+
+
+
+
+
 import asyncio
 import html
 import os
@@ -7,8 +12,8 @@ from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
 # Секреты берём из переменных окружения — в код реальные значения не пишем
-TOKEN = os.getenv("9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU", "").strip()
-_raw_chat_id = os.getenv("5073121501", "").strip()
+TOKEN = os.getenv("BOT_TOKEN", "").strip()
+_raw_chat_id = os.getenv("ALLOWED_CHAT_ID", "").strip()
 ALLOWED_CHAT_ID: int | None = int(_raw_chat_id) if _raw_chat_id.lstrip("-").isdigit() else None
 
 if not TOKEN:
@@ -315,14 +320,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-
-
-
-
-
-
-
-
-
-
