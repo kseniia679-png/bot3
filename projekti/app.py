@@ -7,8 +7,8 @@ from aiogram.filters import Command, CommandStart
 
 # Для удобного запуска впиши сюда токен и свой ID.
 # ВАЖНО: перед отправкой на публичный GitHub сотри значения и оставь "" и None!
-TOKEN = "9011938598:AAH7S8s-dTo2WRDx4gLDijpAhv1ywEmv_QU"
-ALLOWED_CHAT_ID: int | None = "5073121501"
+TOKEN = ""
+ALLOWED_CHAT_ID: int | None = None
 
 if not TOKEN:
     raise RuntimeError("Впиши токен бота в переменную TOKEN перед запуском.")
