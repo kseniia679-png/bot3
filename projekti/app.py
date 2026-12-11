@@ -1,17 +1,30 @@
+
+
+
 import asyncio
 import html
+import os
 import random
 from aiogram import Bot, Dispatcher, types
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 
-# Для удобного запуска впиши сюда токен и свой ID.
-# ВАЖНО: перед отправкой на публичный GitHub сотри значения и оставь "" и None!
-TOKEN = ""
-ALLOWED_CHAT_ID: int | None = None
+# Для публичного GitHub держим пустым, а при локальном запуске можно задать
+# переменную окружения BOT_TOKEN или временно вписать токен в кавычки.
+TOKEN = os.getenv("BOT_TOKEN", "").strip()
+
+# Сюда при локальном тесте можно вписать свой ID числом (например, 5073121501)
+# или задать переменную окружения ALLOWED_CHAT_ID. На GitHub лучше оставить None.
+_env_chat_id = os.getenv("ALLOWED_CHAT_ID", "").strip()
+ALLOWED_CHAT_ID: int | None = (
+    int(_env_chat_id) if _env_chat_id.lstrip("-").isdigit() else None
+)
 
 if not TOKEN:
-    raise RuntimeError("Впиши токен бота в переменную TOKEN перед запуском.")
+    raise RuntimeError(
+        "Токен не задан. Укажи BOT_TOKEN в переменных окружения "
+        "или впиши токен в TOKEN перед локальным запуском."
+    )
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -126,7 +139,7 @@ async def start(message: types.Message):
     chat_modes.setdefault(chat_id, "lively")
     await human_reply(
         message,
-        "Привет! Я на связи — могу и просто поболтать, и помочь с делами.\n\n"
+        "Привет! Я снова на связи — могу и просто поболтать, и помочь с делами.\n\n"
         "Команды:\n"
         "/task текст — добавить задачу\n"
         "/list — показать список задач\n"
@@ -312,7 +325,6 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
 
 
 
